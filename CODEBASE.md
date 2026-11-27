@@ -12,9 +12,18 @@
 ```
 o2cfg/
 ├── .gitignore
+├── AGENTS.md               # master agent rules: workflow order, commits, sync protocol
+├── BLUEPRINT.md            # language-agnostic architecture specification
+├── CHANGELOG.md            # release history; format enforced by the validate script below
+├── CODEBASE.md             # this file — blueprint component to physical file mapping
 ├── CONTRIBUTING.md         # dev setup, tests, coverage, scripts, commit workflow
-├── pyproject.toml          # project metadata, package info, test config (uv-compatible)
 ├── README.md               # usage, install, quick start
+├── opencode.json           # OpenCode tooling settings for this repository
+├── pyproject.toml          # project metadata, pinned test deps, pytest/coverage config (uv-compatible)
+├── docs/
+│   └── memory/
+│       ├── INDEX.md        # cross-session memory index table
+│       └── archive/        # dated memory entries, referenced from the index
 ├── o2cfg/                  # source package
 │   ├── __init__.py         # package marker, version string
 │   ├── __main__.py         # entry point: argparse dispatch, discovery pipeline
@@ -25,6 +34,8 @@ o2cfg/
 │   ├── mapper.py           # Model Mapper — transform API model objects to opencode schema + auto-discovery fallbacks
 │   ├── output.py           # Output Writer — build config documents and write to stdout or file atomically
 │   └── provider_name.py    # Provider Name — derive display name from base URL hostname
+├── references/
+│   └── README.md           # upstream spec links and one example output document
 ├── tests/                  # test suite
 │   ├── __init__.py
 │   ├── conftest.py         # shared fixtures — mocked HTTP responses, sample model payloads
@@ -39,6 +50,8 @@ o2cfg/
 │   ├── main_run_errors_test.py # Integration: error handling and discovery failure tests
 │   └── main_run_test.py       # Integration: run overrides and custom provider tests
 └── scripts/
+    ├── bump-version.sh          # bump version in pyproject.toml and the package init in lockstep
+    ├── validate-changelog.sh    # enforce the CHANGELOG.md entry template
     └── verify_codebase_sync.sh  # sync verification for CODEBASE.md physical paths
 ```
 
@@ -57,6 +70,26 @@ o2cfg/
 | Output Writer (stdout/file) | `o2cfg/output.py`        | `tests/main_output_test.py` | stdout by default; atomic file write with `--output` |
 | Config Document Builder   | `o2cfg/output.py`        | `tests/main_config_doc_test.py` | Build opencode JSON structure |
 | Integration (run pipeline) | `o2cfg/__main__.py`   | `tests/main_run_basic_test.py`, `tests/main_run_errors_test.py`, `tests/main_run_test.py` | Full CLI run with mocked discovery       |
+| Upstream Reference Data   | `references/README.md` | —                         | OpenAI and opencode spec links, sample document |
+| Version Bumping Tooling   | `scripts/bump-version.sh` | —                       | Keeps `pyproject.toml` and `o2cfg/__init__.py` versions equal |
+| Changelog Template Gate   | `scripts/validate-changelog.sh` | —                  | Validates the `CHANGELOG.md` entry format |
+| Codebase Sync Gate        | `scripts/verify_codebase_sync.sh` | —               | Validates every physical path in this file |
+
+---
+
+## Language Rationale
+
+- **Stdlib-only runtime.** HTTP uses `urllib.request` with an explicit per-request
+  timeout instead of a third-party client, keeping installs dependency-free.
+- **Module naming deviates from the repo kebab-case default.** Python import
+  statements require valid identifiers, so importable modules use PEP 8
+  snake_case (for example, `provider_name.py`). A hyphen would make the module
+  unimportable. Test files use the `_test.py` suffix, matching pytest's default
+  collection patterns.
+- **Dual entry points.** The console script `o2cfg` maps to `o2cfg.__main__:main`,
+  so the installed command and `python -m o2cfg` run the same pipeline.
+- **Atomic writes use stdlib primitives.** `tempfile.mkstemp` in the destination
+  directory plus `os.replace` gives an atomic same-filesystem rename.
 
 ---
 
@@ -65,38 +98,59 @@ o2cfg/
 ### Virtual Environment Setup
 
 ```bash
-# Create venv and install dependencies
+# Create venv and install the pinned test dependencies
 uv venv
 
 # Activate (platform-specific)
 source .venv/bin/activate        # Linux / macOS
 .venv\Scripts\activate           # Windows
 
-# Install development + test deps
-uv pip install pytest
+# Install the project with its test extra
+uv pip install -e ".[test]"
 
 # Run tests
 pytest
 ```
 
+Test dependency versions are pinned in `pyproject.toml` for reproducible
+installs. `uv.lock` is intentionally not committed (see `.gitignore`); the
+pins provide reproducibility instead.
+
 ### pyproject.toml
 
-Minimal metadata with uv-compatible package name and dependencies section:
+Metadata, package layout, and test/coverage configuration (uv-compatible):
 
 ```toml
 [project]
 name = "o2cfg"
-version = "0.1.0"
+version = "0.4.5"
 description = "Auto-discover OpenAI-compatible models and generate opencode.json provider configs."
 requires-python = ">=3.10"
 dependencies = []        # stdlib only — no external runtime deps
 
 [project.optional-dependencies]
-test = ["pytest"]        # dev/test dependency, installed with uv pip install -e ".[test]"
+test = ["pytest==9.2.0", "pytest-cov==7.1.0", "coverage==7.17.5"]
 
 [project.scripts]
 o2cfg = "o2cfg.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["o2cfg*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["o2cfg"]
+omit = ["tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 80
 ```
+
+The version here mirrors `pyproject.toml` and `o2cfg/__init__.py`; update it
+with `scripts/bump-version.sh`.
 
 ---
 
@@ -106,13 +160,13 @@ All runtime dependencies are stdlib only. No external packages are needed for th
 
 | Area                    | Stdlib Modules Used                              |
 |-------------------------|--------------------------------------------------|
-| HTTP Requests           | `urllib.request`, `urllib.parse`                |
+| HTTP Requests           | `urllib.request`, `urllib.error`, `urllib.parse` |
 | JSON Serialization      | `json`                                          |
 | CLI / Arguments         | `argparse`, `sys`                               |
 | Logging                 | `logging`                                       |
-| Paths & File I/O        | `pathlib`, `os`, `tempfile`                     |
-| URL Parsing             | `urllib.parse`                                  |
-| Version/Type Hints      | `__version__` (manual), `typing` module         |
+| File I/O (atomic write) | `os`, `tempfile`                                |
+| Glob Pattern Matching   | `fnmatch`                                       |
+| Type Hints              | `typing` module, `__version__` (manual)         |
 
 ---
 
@@ -146,7 +200,6 @@ pytest -v
 # Single file only
 pytest tests/filter_test.py -v
 
-# Coverage (optional, requires stdlib-only approach)
-# Users can install coverage themselves with `uv pip install coverage`
-coverage run -m pytest
+# Coverage summary; the run fails below the 80% gate configured in pyproject.toml
+pytest --cov
 ```
