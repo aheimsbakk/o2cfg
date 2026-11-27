@@ -1,3 +1,3 @@
 """o2cfg — Auto-discover OpenAI-compatible models and generate opencode configs."""
 
-__version__ = "0.4.4"
+__version__ = "0.4.5"

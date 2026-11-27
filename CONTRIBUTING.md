@@ -17,7 +17,9 @@ uv pip install -e ".[test]"
 ```
 
 The runtime uses only Python standard library modules. The `test` extra adds
-`pytest`, `pytest-cov`, and `coverage` — the only project dependencies.
+pinned versions of `pytest`, `pytest-cov`, and `coverage` — the only project
+dependencies. Bump them by editing the pins in `pyproject.toml` and re-running
+the test suite.
 
 ## Running tests
 

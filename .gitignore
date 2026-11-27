@@ -50,6 +50,10 @@ htmlcov/
 # Dynamic runtime artifacts
 .env
 
+# Agent workflow task lists
+todo.txt
+done.txt
+
 # Lock files
 uv.lock
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.5] - 2026-11-27
+
+- **why:** Close the RULES.md audit gaps: unpinned test dependencies, a tracked workflow file, and a stale codebase map
+- **model:** kompis/qwen3.8-flash-next-iq3_s
+- **tags:** dependencies, docs, sync, hygiene
+
+### Changed
+
+- Pinned the test extra to exact versions: `pytest==9.2.0`, `pytest-cov==7.1.0`, `coverage==7.17.5` (`pyproject.toml`)
+- Rewrote `CODEBASE.md`: complete directory tree, mapping rows for the scripts and `references/README.md`, real `pyproject.toml` snippet, new Language Rationale section, corrected stdlib module table
+- `CONTRIBUTING.md` now states the test dependencies are pinned and how to bump them
+- `todo.txt` is no longer tracked; `todo.txt` and `done.txt` moved to `.gitignore`
+- `.opencode/` agent and `opencode.json` settings migrated to the current OpenCode config schema
+
 ## [0.4.4] - 2026-10-16
 
 - **why:** Remove dead code, isolate tests from ambient environment variables, and enforce the coverage gate
