@@ -50,7 +50,7 @@ Output Writer (serialize resolved config to stdout or file path)
      - Optional: `reasoning_effort` — comma-separated glob patterns for reasoning-capable models.
      - Optional: `effort_specs` — parsed `--effort-levels` overrides. Each spec pairs one model-ID glob with an explicit reasoning effort ladder. A malformed spec aborts the run with exit code 2.
 
-4. **OpenAI Client** sends `GET /v1/models?timeout=<t>`:
+4. **OpenAI Client** sends `GET /v1/models` with a transport timeout of `timeout` seconds (the timeout is a client-side setting, never a query parameter):
    - If `api_key` is provided, sets `Authorization: Bearer <key>` header.
    - If `api_key` is not provided, sends the request with no Authorization header. Many OpenAI-compatible endpoints (self-hosted on private networks) accept unauthenticated calls to the models list endpoint. The discovery attempt is best-effort; network or auth failures produce a warning and do not abort the run.
 5. **Response is parsed:** a JSON object containing `"data": [{ "id", "object", ... }]`.
@@ -332,7 +332,7 @@ From the OpenAI-compatible API response, the program extracts the following per 
 
 | Mapped Field     | Source on API Side                              | Fallback                  |
 |------------------|------------------------------------------------|---------------------------|
-| `models.<id>` key | `"id"` field                                  | (required; error if missing) |
+| `models.<id>` key | `"id"` field                                  | (required; model objects without an `id` are skipped and logged at debug level) |
 | `name`           | `"id"` field                                   | same as key                |
 | `limit.context`  | `"max_input_tokens"`, `"context_length"`, or other known custom fields | CLI override, then `null` |
 | `limit.output`   | `"max_output_tokens"` or other known custom fields | CLI override, then `null` |

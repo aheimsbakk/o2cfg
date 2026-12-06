@@ -274,14 +274,17 @@ The `gpt-4o` model has vision enabled because its ID matches a `--vision` glob p
 
 ## What happens when the API call fails
 
-The tool does not treat a failed discovery call as fatal. If anything goes wrong while fetching models (network timeout, invalid key, server returns an error), o2cfg prints a warning to stderr and still writes your configuration. The `models` section will be empty in that case, but you can always re-run later when the API is available.
+Behavior depends on the failure:
 
-This design lets you set up your opencode provider block first, then add models later without rerunning everything.
+- **Auth failure (HTTP 401 or 403):** o2cfg prints a warning to stderr and still writes your configuration with an empty `models` section. Fix the key and re-run later. Exit code 0.
+- **Any other failure (unreachable host, timeout, other HTTP error, invalid JSON):** o2cfg prints the cause to stderr and exits with code 1. No configuration is written.
+
+The auth-failure fallback lets you set up your opencode provider block first, then add models later without rerunning everything.
 
 ## What does not happen by default (safety notes)
 
 - When `--url` is missing and no environment variable supplies it, the tool exits with an error message to stderr.
-- Discovery always runs regardless of `--api-key`. A failed call produces a warning and leaves `models` empty; it never aborts the run.
+- Discovery always runs regardless of `--api-key`. An auth failure (401/403) produces a warning and leaves `models` empty; other discovery failures abort with exit code 1.
 - No files are written unless you use `--output`, `-o` or shell redirection (`> file.json`). Output goes to stdout by default.
 
 ## Contributing

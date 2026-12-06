@@ -108,8 +108,8 @@ uv venv
 source .venv/bin/activate        # Linux / macOS
 .venv\Scripts\activate           # Windows
 
-# Install the project with its test extra
-uv pip install -e ".[test]"
+# Install the project with its test and lint extras
+uv pip install -e ".[test,lint]"
 
 # Run tests
 pytest
@@ -133,6 +133,7 @@ dependencies = []        # stdlib only — no external runtime deps
 
 [project.optional-dependencies]
 test = ["pytest==9.2.0", "pytest-cov==7.1.0", "coverage==7.17.5"]
+lint = ["ruff==0.17.6"]
 
 [project.scripts]
 o2cfg = "o2cfg.__main__:main"
@@ -142,6 +143,9 @@ include = ["o2cfg*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
 
 [tool.coverage.run]
 source = ["o2cfg"]
@@ -206,4 +210,7 @@ pytest tests/filter_test.py -v
 
 # Coverage summary; the run fails below the 80% gate configured in pyproject.toml
 pytest --cov
+
+# Lint gate (ruff, config in [tool.ruff])
+ruff check .
 ```

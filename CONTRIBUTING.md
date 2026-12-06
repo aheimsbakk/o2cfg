@@ -13,13 +13,13 @@ cd o2cfg
 uv venv
 source .venv/bin/activate      # Linux / macOS
 # .venv\Scripts\activate       # Windows
-uv pip install -e ".[test]"
+uv pip install -e ".[test,lint]"
 ```
 
 The runtime uses only Python standard library modules. The `test` extra adds
-pinned versions of `pytest`, `pytest-cov`, and `coverage` — the only project
-dependencies. Bump them by editing the pins in `pyproject.toml` and re-running
-the test suite.
+pinned versions of `pytest`, `pytest-cov`, and `coverage`; the `lint` extra
+adds pinned `ruff`. These are the only project dependencies. Bump them by
+editing the pins in `pyproject.toml` and re-running the test suite.
 
 ## Running tests
 
@@ -35,7 +35,19 @@ fails below the threshold. To collect and view per-module coverage:
 pytest --cov
 ```
 
-No lint or typecheck tooling is configured in `pyproject.toml`.
+## Lint
+
+Ruff enforces style and catches common errors. Configuration lives under
+`[tool.ruff]` in `pyproject.toml`: `target-version = "py310"`, with the
+default rule set otherwise unmodified. Intentional blanket `except Exception`
+handlers carry inline `# noqa: BLE001` notes. Run:
+
+```bash
+ruff check .           # report findings
+ruff check --fix .     # apply safe autofixes
+```
+
+No type checker is configured. `pyproject.toml` pins `ruff==0.17.6`.
 
 ## Repository scripts
 
