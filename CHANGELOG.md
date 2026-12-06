@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.6.1] - 2026-12-06
+
+- **why:** Review found three error-handling bugs: a string-form 401 body crashed the client and broke the exit-0 contract, `-vvv` never printed fatal tracebacks, and internal errors were re-wrapped with lost detail
+- **model:** kompis/qwen3.8-flash-next-iq3_s
+- **tags:** client, error-handling, logging, ruff, tests
+
+### Fixed
+
+- `o2cfg/client.py` parses string-form (`{"error": "text"}`), messageless, and non-JSON HTTP error bodies without raising; a 401 in any shape now exits 0 with an empty models map
+- `o2cfg/client.py` passes internal `DiscoveryError`s through unwrapped, reports read timeouts (`TimeoutError`) in the dedicated timeout branch, and rejects non-object JSON responses with a clear message
+- `o2cfg/__main__.py` prints the fatal-error stack trace at `-vvv`; the guard now checks the effective log level instead of the module logger's NOTSET level
+
+### Added
+
+- `lint` extra pins `ruff==0.17.6`; `[tool.ruff]` sets `target-version = "py310"`; `ruff check .` passes repo-wide
+- 17 regression tests for the fixed paths and remaining error branches (client, output cleanup, write failure, provider-name fallback); coverage rose from 94% to 98% (224 tests)
+
+### Changed
+
+- README documents that only auth failures degrade to exit 0; other discovery failures abort with exit 1 and write no config
+- BLUEPRINT §3 drops the never-sent `?timeout=` query parameter; §13 documents that model objects without an `id` are skipped and logged
+
 ## [0.6.0] - 2026-12-06
 
 - **why:** Backends implement different reasoning effort levels; the fixed ladder emitted levels some models reject
