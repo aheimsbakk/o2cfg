@@ -66,7 +66,7 @@ o2cfg/
 | Provider Name Derivation  | `o2cfg/provider_name.py` | `tests/config_test.py`  | URL hostname to display name conversion  |
 | OpenAI Client             | `o2cfg/client.py`       | `tests/client_test.py`  | Timeout, Bearer auth, error boundaries   |
 | Model Filter              | `o2cfg/filter.py`       | `tests/filter_test.py`  | Denylist first, then allowlist           |
-| Model Mapper              | `o2cfg/mapper.py`       | `tests/mapper_test.py`  | Schema transformation, auto-discovery    |
+| Model Mapper              | `o2cfg/mapper.py`       | `tests/mapper_test.py`  | Schema transformation, auto-discovery, vision + reasoning-effort variant stanzas |
 | Output Writer (stdout/file) | `o2cfg/output.py`        | `tests/main_output_test.py` | stdout by default; atomic file write with `--output` |
 | Config Document Builder   | `o2cfg/output.py`        | `tests/main_config_doc_test.py` | Build opencode JSON structure |
 | Integration (run pipeline) | `o2cfg/__main__.py`   | `tests/main_run_basic_test.py`, `tests/main_run_errors_test.py`, `tests/main_run_test.py` | Full CLI run with mocked discovery       |
@@ -123,7 +123,7 @@ Metadata, package layout, and test/coverage configuration (uv-compatible):
 ```toml
 [project]
 name = "o2cfg"
-version = "0.4.5"
+version = "0.5.0"
 description = "Auto-discover OpenAI-compatible models and generate opencode.json provider configs."
 requires-python = ">=3.10"
 dependencies = []        # stdlib only — no external runtime deps
