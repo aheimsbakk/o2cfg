@@ -99,7 +99,7 @@ o2cfg [options]
 | `-a`  | `--allowlist [ID1,ID2,...]` | list  | N        | (all discovered)       | After discovery, keep only models whose IDs match any comma-separated glob pattern (``*``, ``?``, ``[seq]``, ``[!seq]``).  For example, ``gpt-*`` matches ``gpt-4o`` and ``gpt-3.5-turbo``.    |
 | `-d`  | `--denylist [ID1,ID2,...]`  | list  | N        | (none)                 | After discovery, remove models whose IDs match any comma-separated glob pattern.  Strings without wildcards are treated as exact matches.    |
 | `-i`  | `--vision [ID1,ID2,...]`    | list  | N        | (none)                 | Comma-separated list of glob patterns (``*``, ``?``, ``[seq]``, ``[!seq]``). Models whose IDs match any pattern receive a vision stanza: ``"attachment": true`` and ``"modalities": { "input": ["text", "image"], "output": ["text"] }``.    |
-| `-r`  | `--reasoning-effort [ID1,ID2,...]` | list | N       | (none)                 | Comma-separated list of glob patterns (``*``, ``?``, ``[seq]``, ``[!seq]``). Models whose IDs match any pattern receive a ``"variants"`` array offering reasoning effort from ``none`` to ``xhigh`` (see Output schema).    |
+| `-r`  | `--reasoning-effort [ID1,ID2,...]` | list | N       | (none)                 | Comma-separated list of glob patterns (``*``, ``?``, ``[seq]``, ``[!seq]``). Models whose IDs match any pattern receive a ``"variants"`` object offering reasoning effort from ``none`` to ``xhigh`` (see Output schema).    |
 
 \* Required unless the corresponding environment variable (`OPENAI_BASE_URL`) is set.
 
@@ -218,19 +218,19 @@ The vision stanza is included only on models whose IDs match at least one glob p
 - `"attachment": true` — indicates the model accepts image attachments.
 - `"modalities": { "input": ["text", "image"], "output": ["text"] }` — declares the supported input and output modalities.
 
-The reasoning variants stanza is included only on models whose IDs match at least one glob pattern from the `--reasoning-effort` flag. It is omitted entirely from models that do not match. The stanza is a `"variants"` array offering the full effort ladder from none to xhigh, one entry per level:
+The reasoning variants stanza is included only on models whose IDs match at least one glob pattern from the `--reasoning-effort` flag. It is omitted entirely from models that do not match. Because the top-level `provider` key is the deprecated opencode v1 shape, its `"variants"` field MUST be an **object** keyed by variant ID, with the settings inline. Emitting the current array form here fails validation and makes opencode drop the whole provider. The stanza offers the full effort ladder from none to xhigh, one entry per level:
 
 ```jsonc
-"variants": [
-  { "id": "none",   "settings": { "reasoningEffort": "none" } },
-  { "id": "low",    "settings": { "reasoningEffort": "low" } },
-  { "id": "medium", "settings": { "reasoningEffort": "medium" } },
-  { "id": "high",   "settings": { "reasoningEffort": "high" } },
-  { "id": "xhigh",  "settings": { "reasoningEffort": "xhigh" } }
-]
+"variants": {
+  "none":   { "reasoningEffort": "none" },
+  "low":    { "reasoningEffort": "low" },
+  "medium": { "reasoningEffort": "medium" },
+  "high":   { "reasoningEffort": "high" },
+  "xhigh":  { "reasoningEffort": "xhigh" }
+}
 ```
 
-opencode selects a variant with `provider/model#<id>` (for example `local/qwen3.8-flash-next#xhigh`). Each variant applies `reasoningEffort` on top of the model settings; the serving backend maps it to the model's reasoning control (for example `reasoning_effort` chat-template kwarg). Backends clamp or reject levels a model does not implement — Qwen3.8-Flash-Next supports `low`/`medium`/`xhigh`, Qwen4-35B supports `off`/`low`/`high`/`xhigh` — so emitting the fixed ladder is a documented best-effort choice that keeps one flag simple. The `none` variant turns reasoning off.
+opencode migrates each object entry to the current `providers.<id>.models.<id>.variants` array element `{ "id": <level>, "settings": { "reasoningEffort": <level> } }`, then selects a variant with `provider/model#<id>` (for example `local/qwen3.8-flash-next#xhigh`). The serving backend maps `reasoningEffort` to the model's reasoning control (for example the `reasoning_effort` chat-template kwarg). Backends clamp or reject levels a model does not implement — Qwen3.8-Flash-Next supports `low`/`medium`/`xhigh`, Qwen4-35B supports `off`/`low`/`high`/`xhigh` — so emitting the fixed ladder is a documented best-effort choice that keeps one flag simple. The `none` variant turns reasoning off.
 
 `allowlist`, `denylist`, `vision`, and `reasoning_effort` are NOT written into the output. They are applied during discovery and mapping to narrow and annotate which discovered models appear in the `models` map.
 

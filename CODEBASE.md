@@ -123,7 +123,7 @@ Metadata, package layout, and test/coverage configuration (uv-compatible):
 ```toml
 [project]
 name = "o2cfg"
-version = "0.5.0"
+version = "0.5.1"
 description = "Auto-discover OpenAI-compatible models and generate opencode.json provider configs."
 requires-python = ">=3.10"
 dependencies = []        # stdlib only — no external runtime deps
