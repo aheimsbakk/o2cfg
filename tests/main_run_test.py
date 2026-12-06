@@ -141,13 +141,7 @@ class TestRunOverrides:
             doc = json.load(f)
         models = doc["provider"]["localhost"]["models"]
         variants = models["qwen3.8-flash-next"]["variants"]
-        assert [v["id"] for v in variants] == [
-            "none",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-        ]
-        assert variants[-1]["settings"]["reasoningEffort"] == "xhigh"
+        assert list(variants) == ["none", "low", "medium", "high", "xhigh"]
+        assert variants["xhigh"] == {"reasoningEffort": "xhigh"}
         assert len(models["qwen4-35b-a3b"]["variants"]) == 5
         assert "variants" not in models["gpt-4o"]

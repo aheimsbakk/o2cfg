@@ -177,13 +177,14 @@ class TestMapModel:
     def test_reasoning_variants_applied_on_match(self):
         model = {"id": "qwen3.8-flash-next"}
         result = map_model(model, reasoning_patterns=["qwen3.8-*"])
-        assert result["variants"] == [
-            {"id": "none", "settings": {"reasoningEffort": "none"}},
-            {"id": "low", "settings": {"reasoningEffort": "low"}},
-            {"id": "medium", "settings": {"reasoningEffort": "medium"}},
-            {"id": "high", "settings": {"reasoningEffort": "high"}},
-            {"id": "xhigh", "settings": {"reasoningEffort": "xhigh"}},
-        ]
+        # The deprecated "provider" schema expects an object keyed by variant ID.
+        assert result["variants"] == {
+            "none": {"reasoningEffort": "none"},
+            "low": {"reasoningEffort": "low"},
+            "medium": {"reasoningEffort": "medium"},
+            "high": {"reasoningEffort": "high"},
+            "xhigh": {"reasoningEffort": "xhigh"},
+        }
 
     def test_reasoning_variants_not_applied_on_no_match(self):
         model = {"id": "gpt-4o"}

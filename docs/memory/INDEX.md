@@ -6,3 +6,4 @@
 | Minimum 80% test coverage required | decision | high | testing, coverage, quality |  | archive/2026-07-08-minimum-test-coverage.md |
 | CODEBASE.md must use explicit paths, not globs | warning | medium | codebase, sync-script, glob-patterns |  | archive/2026-10-16-codebase-explicit-paths.md |
 | Qwen reasoning effort levels supported by Qwen3.8-Flash-Next and Qwen4-35B | fact | medium | qwen, reasoning-effort, variants, models |  | archive/2026-12-06-qwen-reasoning-effort-levels.md |
+| opencode deprecated provider key needs variants as an object | warning | high | opencode, schema, variants, provider, config |  | archive/2026-12-06-opencode-provider-variants-shape.md |

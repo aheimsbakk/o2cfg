@@ -133,13 +133,17 @@ def map_model(
                 break
 
     # Apply reasoning variants stanza if the model ID matches any reasoning pattern.
+    # The deprecated top-level "provider" schema expects "variants" as an object
+    # keyed by variant ID, with the variant settings inline. opencode migrates
+    # this to the current `providers.*.models.*.variants` array. The array form
+    # is rejected here and drops the whole provider, so emit the object form.
     if reasoning_patterns:
         for pattern in reasoning_patterns:
             if fnmatch.fnmatch(model_id, pattern):
-                result["variants"] = [
-                    {"id": level, "settings": {"reasoningEffort": level}}
+                result["variants"] = {
+                    level: {"reasoningEffort": level}
                     for level in REASONING_EFFORT_LEVELS
-                ]
+                }
                 break
 
     return result

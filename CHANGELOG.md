@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.1] - 2026-12-06
+
+- **why:** opencode dropped the whole provider because the reasoning `variants` field used an array under the deprecated `provider` key
+- **model:** kompis/qwen3.8-flash-next-unsloth-ud-iq4_xs
+- **tags:** reasoning-effort, variants, schema, fix
+
+### Fixed
+
+- Emit `variants` as an object keyed by level with inline settings in `o2cfg/mapper.py`; the deprecated top-level `provider` schema rejects the array form and drops the provider. Verified against `https://opencode.ai/config.json` and `opencode debug config`.
+- Updated reasoning mapper and run tests plus the BLUEPRINT/README examples to the object form
+
 ## [0.5.0] - 2026-12-06
 
 - **why:** Let users pick reasoning effort per session in opencode for models like Qwen3.8-Flash-Next and Qwen4-35B

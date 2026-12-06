@@ -141,19 +141,19 @@ Use the `--reasoning-effort` flag to mark reasoning-capable models. Models whose
 o2cfg --url http://localhost:8080/v1 -r "qwen3.8-*,qwen4-*"
 ```
 
-The output for matching models includes the full effort ladder, none to xhigh:
+The output for matching models includes the full effort ladder, none to xhigh. The `variants` field is an object keyed by level, which is what the top-level `provider` key expects:
 
 ```json
 {
   "qwen3.8-flash-next": {
     "name": "qwen3.8-flash-next",
-    "variants": [
-      { "id": "none", "settings": { "reasoningEffort": "none" } },
-      { "id": "low", "settings": { "reasoningEffort": "low" } },
-      { "id": "medium", "settings": { "reasoningEffort": "medium" } },
-      { "id": "high", "settings": { "reasoningEffort": "high" } },
-      { "id": "xhigh", "settings": { "reasoningEffort": "xhigh" } }
-    ]
+    "variants": {
+      "none": { "reasoningEffort": "none" },
+      "low": { "reasoningEffort": "low" },
+      "medium": { "reasoningEffort": "medium" },
+      "high": { "reasoningEffort": "high" },
+      "xhigh": { "reasoningEffort": "xhigh" }
+    }
   }
 }
 ```
@@ -177,7 +177,7 @@ All flags are listed below. When a flag has environment variable support, that i
 | `--allowlist <MODELS>`           | `-a`   | No             | Comma-separated list of model IDs to keep. Discovered models not in this list are excluded from the result. |
 | `--denylist <MODELS>`            | `-d`   | No             | Comma-separated list of model IDs to exclude, even if they were discovered. |
 | `--vision <MODELS>`              | `-i`   | No             | Comma-separated glob patterns for vision-enabled models. Matching models receive `attachment: true` and a `modalities` block. |
-| `--reasoning-effort <MODELS>`    | `-r`   | No             | Comma-separated glob patterns for reasoning-capable models. Matching models receive a `variants` array with reasoning effort levels none, low, medium, high, xhigh. |
+| `--reasoning-effort <MODELS>`    | `-r`   | No             | Comma-separated glob patterns for reasoning-capable models. Matching models receive a `variants` object with reasoning effort levels none, low, medium, high, xhigh. |
 | `-v, -vv, -vvv`                  |        | No             | Verbosity: no flag (error), `-v` (warning), `-vv` (info), `-vvv` (debug). Default: error. |
 | `-V`                             |        | No             | Print version and exit. |
 
