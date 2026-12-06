@@ -4,8 +4,7 @@ import json
 import logging
 import urllib.error
 import urllib.request
-from typing import Any, Optional
-
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -14,14 +13,14 @@ class DiscoveryError(Exception):
     """Raised when the model discovery HTTP request fails."""
 
     def __init__(
-        self, message: str, status_code: Optional[int] = None, url: Optional[str] = None
+        self, message: str, status_code: int | None = None, url: str | None = None
     ):
         super().__init__(message)
         self.status_code = status_code
         self.url = url
 
 
-def redact_api_key(header_value: Optional[str]) -> str:
+def redact_api_key(header_value: str | None) -> str:
     """Redact the Bearer token portion of an Authorization header value.
 
     Returns the original string with the token replaced by ``sk-****``.
@@ -33,9 +32,29 @@ def redact_api_key(header_value: Optional[str]) -> str:
     return header_value
 
 
+def _extract_error_message(payload: Any) -> str:
+    """Pull a human-readable message out of an OpenAI-style error body.
+
+    Servers differ in shape: ``{"error": {"message": "..."}}`` is the
+    documented form, while several compatible servers return
+    ``{"error": "<text>"}``. Anything else returns an empty string so the
+    caller can fall back to the raw body. Never raises on unexpected shapes.
+    """
+    if not isinstance(payload, dict):
+        return ""
+    error = payload.get("error")
+    if isinstance(error, str):
+        return error
+    if isinstance(error, dict):
+        message = error.get("message")
+        if isinstance(message, str):
+            return message
+    return ""
+
+
 def fetch_models(
     base_url: str,
-    api_key: Optional[str] = None,
+    api_key: str | None = None,
     timeout: int = 30,
 ) -> list[dict[str, Any]]:
     """Fetch the list of models from an OpenAI-compatible API endpoint.
@@ -92,7 +111,15 @@ def fetch_models(
                     url=url,
                 )
 
-            # Extract the models list
+            # Extract the models list; some servers reply with a bare array
+            # or scalar, which must produce a clear error, not AttributeError.
+            if not isinstance(data, dict):
+                raise DiscoveryError(
+                    f"Expected a JSON object in response from {url}, "
+                    f"got {type(data).__name__}",
+                    status_code=status,
+                    url=url,
+                )
             models = data.get("data", [])
             if not isinstance(models, list):
                 raise DiscoveryError(
@@ -115,9 +142,14 @@ def fetch_models(
                 body = body_bytes.decode("utf-8", errors="replace")
                 try:
                     error_body = json.loads(body)
-                    error_detail = error_body.get("error", {}).get("message", "")
                 except (json.JSONDecodeError, ValueError):
                     error_detail = body[:500] if body else "(empty body)"
+                else:
+                    # _extract_error_message tolerates every known body shape,
+                    # so no exception can escape this handler (B2 regression).
+                    error_detail = _extract_error_message(error_body) or (
+                        body[:500] if body else ""
+                    )
         except (OSError, UnicodeDecodeError):
             # If we can't read the body, keep error_detail empty
             logger.debug("Could not read HTTP error response body")
@@ -144,7 +176,21 @@ def fetch_models(
             url=url,
         )
 
-    except Exception as exc:
+    except TimeoutError:
+        # Read timeouts surface as TimeoutError directly from socket code;
+        # connect-phase timeouts arrive wrapped in URLError, handled above.
+        raise DiscoveryError(
+            f"Request to {url} timed out after {timeout}s",
+            status_code=None,
+            url=url,
+        )
+
+    except DiscoveryError:
+        # Errors raised inside the try block already carry precise messages
+        # and status codes; the generic handler below must not re-wrap them.
+        raise
+
+    except Exception as exc:  # noqa: BLE001 -- deliberate catch-all: wrapped into DiscoveryError per rule 11
         raise DiscoveryError(
             f"Unexpected error fetching models from {url}: {exc}",
             status_code=None,
