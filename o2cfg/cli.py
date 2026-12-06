@@ -140,6 +140,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Comma-separated list of glob patterns for vision-enabled models. Models matching any pattern receive a vision stanza (attachment + modalities).",
     )
 
+    parser.add_argument(
+        "-r",
+        "--reasoning-effort",
+        type=str,
+        nargs="?",
+        const=None,
+        default=None,
+        help="Comma-separated list of glob patterns for reasoning-capable models. Models matching any pattern receive a variants array offering reasoning effort from none to xhigh.",
+    )
+
     return parser
 
 

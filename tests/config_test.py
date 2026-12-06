@@ -179,6 +179,24 @@ class TestResolveSettings:
         )
         assert settings.vision == []
 
+    def test_reasoning_effort_parsed(self):
+        settings = resolve_settings(
+            base_url="http://localhost:8080/v1",
+            reasoning_effort="qwen3.8-*,qwen4-*",
+        )
+        assert settings.reasoning_effort == ["qwen3.8-*", "qwen4-*"]
+
+    def test_reasoning_effort_default_is_none(self):
+        settings = resolve_settings(base_url="http://localhost:8080/v1")
+        assert settings.reasoning_effort is None
+
+    def test_reasoning_effort_empty_string(self):
+        settings = resolve_settings(
+            base_url="http://localhost:8080/v1",
+            reasoning_effort="",
+        )
+        assert settings.reasoning_effort == []
+
 
 class TestSettingsClass:
     """Test the Settings data container."""
@@ -195,4 +213,5 @@ class TestSettingsClass:
         assert settings.allowlist is None
         assert settings.denylist is None
         assert settings.vision is None
+        assert settings.reasoning_effort is None
         assert settings.verbosity == 0

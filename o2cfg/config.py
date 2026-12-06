@@ -26,6 +26,7 @@ class Settings:
         "allowlist",
         "denylist",
         "vision",
+        "reasoning_effort",
         "verbosity",
     )
 
@@ -42,6 +43,7 @@ class Settings:
         allowlist: Optional[list[str]] = None,
         denylist: Optional[list[str]] = None,
         vision: Optional[list[str]] = None,
+        reasoning_effort: Optional[list[str]] = None,
         verbosity: int = 0,
     ):
         self.base_url = base_url
@@ -55,6 +57,7 @@ class Settings:
         self.allowlist = allowlist
         self.denylist = denylist
         self.vision = vision
+        self.reasoning_effort = reasoning_effort
         self.verbosity = verbosity
 
 
@@ -80,6 +83,7 @@ def resolve_settings(
     allowlist: Optional[str] = None,
     denylist: Optional[str] = None,
     vision: Optional[str] = None,
+    reasoning_effort: Optional[str] = None,
     verbosity: int = 0,
 ) -> Settings:
     """Merge CLI arguments and environment variables into a ``Settings`` object.
@@ -108,6 +112,8 @@ def resolve_settings(
         Comma-separated model IDs to exclude.
     vision : str | None
         Comma-separated glob patterns for vision-enabled models.
+    reasoning_effort : str | None
+        Comma-separated glob patterns for reasoning-capable models.
     verbosity : int
         Integer verbosity level (0-3).
 
@@ -148,10 +154,13 @@ def resolve_settings(
         provider_name = derive_provider_name(base_url)
         logger.debug("Auto-resolved provider name: %s", provider_name)
 
-    # Parse allowlist, denylist, and vision
+    # Parse allowlist, denylist, vision, and reasoning-effort pattern lists.
     allow_list = _parse_comma_list(allowlist) if allowlist is not None else None
     deny_list = _parse_comma_list(denylist) if denylist is not None else None
     vision_list = _parse_comma_list(vision) if vision is not None else None
+    reasoning_list = (
+        _parse_comma_list(reasoning_effort) if reasoning_effort is not None else None
+    )
 
     # Normalize base_url: ensure it ends with /v1 (the prefix for the models endpoint).
     # The client appends /models, so the full URL is base_url + "/models".
@@ -178,5 +187,6 @@ def resolve_settings(
         allowlist=allow_list,
         denylist=deny_list,
         vision=vision_list,
+        reasoning_effort=reasoning_list,
         verbosity=verbosity,
     )

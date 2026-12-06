@@ -15,6 +15,12 @@ CONTEXT_LIMIT_FIELDS = [
 ]
 OUTPUT_LIMIT_FIELDS = ["max_output_tokens", "max_tokens"]
 
+# Full reasoning effort ladder offered as opencode variants, from off to the
+# deepest level. Individual backends clamp or reject levels their model does
+# not implement (Qwen3.8-Flash-Next: low/medium/xhigh; Qwen4-35B: off/low/
+# high/xhigh), so the fixed ladder is a documented best-effort superset.
+REASONING_EFFORT_LEVELS = ["none", "low", "medium", "high", "xhigh"]
+
 logger = logging.getLogger(__name__)
 
 
@@ -54,6 +60,7 @@ def map_model(
     context_limit: int | None = None,
     output_limit: int | None = None,
     vision_patterns: list[str] | None = None,
+    reasoning_patterns: list[str] | None = None,
 ) -> dict[str, Any]:
     """Transform a single API model object into opencode schema format.
 
@@ -69,6 +76,10 @@ def map_model(
     vision_patterns : list[str] | None
         Glob patterns for vision-enabled models.  If the model ID matches any
         pattern, the vision stanza (``attachment`` + ``modalities``) is added.
+    reasoning_patterns : list[str] | None
+        Glob patterns for reasoning-capable models.  If the model ID matches
+        any pattern, a ``variants`` array offering every level in
+        ``REASONING_EFFORT_LEVELS`` is added.
 
     Returns
     -------
@@ -78,6 +89,7 @@ def map_model(
         is non-null; otherwise the ``limit`` key is omitted entirely.
         Includes ``attachment`` and ``modalities`` when the model ID matches a
         vision pattern; otherwise those keys are omitted.
+        Includes ``variants`` when the model ID matches a reasoning pattern.
 
     Raises
     ------
@@ -120,6 +132,16 @@ def map_model(
                 }
                 break
 
+    # Apply reasoning variants stanza if the model ID matches any reasoning pattern.
+    if reasoning_patterns:
+        for pattern in reasoning_patterns:
+            if fnmatch.fnmatch(model_id, pattern):
+                result["variants"] = [
+                    {"id": level, "settings": {"reasoningEffort": level}}
+                    for level in REASONING_EFFORT_LEVELS
+                ]
+                break
+
     return result
 
 
@@ -128,6 +150,7 @@ def map_models(
     context_limit: int | None = None,
     output_limit: int | None = None,
     vision_patterns: list[str] | None = None,
+    reasoning_patterns: list[str] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Transform a list of API model objects into an opencode models map.
 
@@ -141,6 +164,8 @@ def map_models(
         Global override for output token limit.
     vision_patterns : list[str] | None
         Glob patterns for vision-enabled models.
+    reasoning_patterns : list[str] | None
+        Glob patterns for reasoning-capable models.
 
     Returns
     -------
@@ -150,7 +175,13 @@ def map_models(
     result = {}
     for model in models:
         try:
-            mapped = map_model(model, context_limit, output_limit, vision_patterns)
+            mapped = map_model(
+                model,
+                context_limit,
+                output_limit,
+                vision_patterns,
+                reasoning_patterns,
+            )
             result[mapped["name"]] = mapped
         except ValueError:
             # Skip models without an id

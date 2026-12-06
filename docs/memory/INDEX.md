@@ -5,3 +5,4 @@
 | Project renamed from openai2opencode to o2cfg | decision | high | o2cfg, rename, openai2opencode |  | archive/2026-07-08-openai2opencode-project.md |
 | Minimum 80% test coverage required | decision | high | testing, coverage, quality |  | archive/2026-07-08-minimum-test-coverage.md |
 | CODEBASE.md must use explicit paths, not globs | warning | medium | codebase, sync-script, glob-patterns |  | archive/2026-10-16-codebase-explicit-paths.md |
+| Qwen reasoning effort levels supported by Qwen3.8-Flash-Next and Qwen4-35B | fact | medium | qwen, reasoning-effort, variants, models |  | archive/2026-12-06-qwen-reasoning-effort-levels.md |

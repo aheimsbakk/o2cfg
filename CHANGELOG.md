@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0] - 2026-12-06
+
+- **why:** Let users pick reasoning effort per session in opencode for models like Qwen3.8-Flash-Next and Qwen4-35B
+- **model:** kompis/qwen3.8-flash-next-unsloth-ud-iq4_xs
+- **tags:** cli, reasoning-effort, variants, qwen
+
+### Added
+
+- `-r/--reasoning-effort` flag: matching model IDs get a `variants` array with `reasoningEffort` levels none through xhigh (`o2cfg/cli.py`, `o2cfg/config.py`, `o2cfg/mapper.py`, `o2cfg/__main__.py`)
+- `REASONING_EFFORT_LEVELS` ladder constant; the variants stanza coexists with the vision stanza (`o2cfg/mapper.py`)
+- 13 tests for flag parsing, config merging, mapper stanzas, and an end-to-end run (`tests/cli_test.py`, `tests/config_test.py`, `tests/mapper_test.py`, `tests/main_run_test.py`)
+- README section "Adding reasoning effort variants"; BLUEPRINT.md contract and CODEBASE.md map updated
+
 ## [0.4.5] - 2026-11-27
 
 - **why:** Close the RULES.md audit gaps: unpinned test dependencies, a tracked workflow file, and a stale codebase map

@@ -133,6 +133,33 @@ o2cfg --url http://localhost:8080/v1 -i "gpt-4o*,claude-3-opus"
 
 Models that do not match any vision pattern are left unchanged.
 
+## Adding reasoning effort variants
+
+Use the `--reasoning-effort` flag to mark reasoning-capable models. Models whose IDs match any glob pattern in the list receive a `variants` array you can select in opencode with `provider/model#<level>`:
+
+```bash
+o2cfg --url http://localhost:8080/v1 -r "qwen3.8-*,qwen4-*"
+```
+
+The output for matching models includes the full effort ladder, none to xhigh:
+
+```json
+{
+  "qwen3.8-flash-next": {
+    "name": "qwen3.8-flash-next",
+    "variants": [
+      { "id": "none", "settings": { "reasoningEffort": "none" } },
+      { "id": "low", "settings": { "reasoningEffort": "low" } },
+      { "id": "medium", "settings": { "reasoningEffort": "medium" } },
+      { "id": "high", "settings": { "reasoningEffort": "high" } },
+      { "id": "xhigh", "settings": { "reasoningEffort": "xhigh" } }
+    ]
+  }
+}
+```
+
+Select a level per session or run, for example `local/qwen3.8-flash-next#xhigh`. The serving backend maps `reasoningEffort` to the model's reasoning control and clamps or rejects levels the model does not implement. Known support: Qwen3.8-Flash-Next accepts `low`, `medium`, `xhigh`; Qwen4-35B accepts `off`, `low`, `high`, `xhigh`. Emitting the fixed ladder keeps one flag simple; pick levels your server accepts.
+
 ## Configuration options
 
 All flags are listed below. When a flag has environment variable support, that is the fallback if you omit it on the command line:
@@ -150,6 +177,7 @@ All flags are listed below. When a flag has environment variable support, that i
 | `--allowlist <MODELS>`           | `-a`   | No             | Comma-separated list of model IDs to keep. Discovered models not in this list are excluded from the result. |
 | `--denylist <MODELS>`            | `-d`   | No             | Comma-separated list of model IDs to exclude, even if they were discovered. |
 | `--vision <MODELS>`              | `-i`   | No             | Comma-separated glob patterns for vision-enabled models. Matching models receive `attachment: true` and a `modalities` block. |
+| `--reasoning-effort <MODELS>`    | `-r`   | No             | Comma-separated glob patterns for reasoning-capable models. Matching models receive a `variants` array with reasoning effort levels none, low, medium, high, xhigh. |
 | `-v, -vv, -vvv`                  |        | No             | Verbosity: no flag (error), `-v` (warning), `-vv` (info), `-vvv` (debug). Default: error. |
 | `-V`                             |        | No             | Print version and exit. |
 

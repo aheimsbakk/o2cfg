@@ -114,3 +114,40 @@ class TestRunOverrides:
         with open(output_path) as f:
             doc = json.load(f)
         assert doc["provider"]["localhost"]["npm"] == "custom-npm-package"
+
+    def test_run_with_reasoning_effort(self, monkeypatch, temp_output_dir):
+        def mock_fetch(*args, **kwargs):
+            return [
+                {"id": "qwen3.8-flash-next"},
+                {"id": "qwen4-35b-a3b"},
+                {"id": "gpt-4o"},
+            ]
+
+        monkeypatch.setattr("o2cfg.__main__.fetch_models", mock_fetch)
+
+        output_path = os.path.join(temp_output_dir, "config.json")
+        code = run(
+            [
+                "--url",
+                "http://localhost:8080/v1",
+                "--output",
+                output_path,
+                "--reasoning-effort",
+                "qwen3.8-*,qwen4-*",
+            ]
+        )
+        assert code == 0
+        with open(output_path) as f:
+            doc = json.load(f)
+        models = doc["provider"]["localhost"]["models"]
+        variants = models["qwen3.8-flash-next"]["variants"]
+        assert [v["id"] for v in variants] == [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+        ]
+        assert variants[-1]["settings"]["reasoningEffort"] == "xhigh"
+        assert len(models["qwen4-35b-a3b"]["variants"]) == 5
+        assert "variants" not in models["gpt-4o"]

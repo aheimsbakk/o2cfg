@@ -95,6 +95,21 @@ class TestBuildParser:
         args = parser.parse_args([])
         assert args.vision is None
 
+    def test_parser_has_reasoning_effort_flag(self):
+        parser = build_parser()
+        args = parser.parse_args(["--reasoning-effort", "qwen3.8-*,qwen4-*"])
+        assert args.reasoning_effort == "qwen3.8-*,qwen4-*"
+
+    def test_parser_has_short_reasoning_effort_flag(self):
+        parser = build_parser()
+        args = parser.parse_args(["-r", "qwen*"])
+        assert args.reasoning_effort == "qwen*"
+
+    def test_reasoning_effort_default_is_none(self):
+        parser = build_parser()
+        args = parser.parse_args([])
+        assert args.reasoning_effort is None
+
     def test_short_flags(self):
         parser = build_parser()
         args = parser.parse_args(
@@ -119,6 +134,8 @@ class TestBuildParser:
                 "model-b",
                 "-i",
                 "gpt-4o",
+                "-r",
+                "qwen*",
             ]
         )
         assert args.url == "http://localhost:8080/v1"
@@ -131,6 +148,7 @@ class TestBuildParser:
         assert args.allowlist == "model-a"
         assert args.denylist == "model-b"
         assert args.vision == "gpt-4o"
+        assert args.reasoning_effort == "qwen*"
 
 
 class TestParseArgs:

@@ -174,6 +174,35 @@ class TestMapModel:
             "output": ["text"],
         }
 
+    def test_reasoning_variants_applied_on_match(self):
+        model = {"id": "qwen3.8-flash-next"}
+        result = map_model(model, reasoning_patterns=["qwen3.8-*"])
+        assert result["variants"] == [
+            {"id": "none", "settings": {"reasoningEffort": "none"}},
+            {"id": "low", "settings": {"reasoningEffort": "low"}},
+            {"id": "medium", "settings": {"reasoningEffort": "medium"}},
+            {"id": "high", "settings": {"reasoningEffort": "high"}},
+            {"id": "xhigh", "settings": {"reasoningEffort": "xhigh"}},
+        ]
+
+    def test_reasoning_variants_not_applied_on_no_match(self):
+        model = {"id": "gpt-4o"}
+        result = map_model(model, reasoning_patterns=["qwen*"])
+        assert "variants" not in result
+
+    def test_reasoning_variants_none_patterns_no_effect(self):
+        model = {"id": "qwen4-35b-a3b"}
+        result = map_model(model, reasoning_patterns=None)
+        assert "variants" not in result
+
+    def test_reasoning_and_vision_stanzas_coexist(self):
+        model = {"id": "qwen4-35b-a3b"}
+        result = map_model(
+            model, vision_patterns=["qwen4-*"], reasoning_patterns=["qwen4-*"]
+        )
+        assert result["attachment"] is True
+        assert len(result["variants"]) == 5
+
 
 class TestMapModels:
     """Test bulk model mapping."""
@@ -233,3 +262,14 @@ class TestMapModels:
         models = [{"id": "gpt-4o"}]
         result = map_models(models, vision_patterns=[])
         assert "attachment" not in result["gpt-4o"]
+
+    def test_reasoning_applied_only_to_matching_models(self):
+        models = [{"id": "qwen3.8-flash-next"}, {"id": "gpt-4o"}]
+        result = map_models(models, reasoning_patterns=["qwen*"])
+        assert len(result["qwen3.8-flash-next"]["variants"]) == 5
+        assert "variants" not in result["gpt-4o"]
+
+    def test_reasoning_empty_list_no_effect(self):
+        models = [{"id": "qwen4-35b-a3b"}]
+        result = map_models(models, reasoning_patterns=[])
+        assert "variants" not in result["qwen4-35b-a3b"]

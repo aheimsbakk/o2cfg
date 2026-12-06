@@ -86,6 +86,7 @@ def _run(argv: list[str] | None = None) -> int:
             allowlist=args.allowlist,
             denylist=args.denylist,
             vision=args.vision,
+            reasoning_effort=args.reasoning_effort,
             verbosity=verbosity,
         )
     except ValueError as exc:
@@ -135,6 +136,7 @@ def _run(argv: list[str] | None = None) -> int:
         context_limit=settings.model_context_limit,
         output_limit=settings.model_output_limit,
         vision_patterns=settings.vision,
+        reasoning_patterns=settings.reasoning_effort,
     )
 
     if discovery_error and not models_map:
