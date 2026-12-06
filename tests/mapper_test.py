@@ -3,8 +3,9 @@
 import logging
 
 import pytest
+
 from o2cfg.effort import EffortSpec
-from o2cfg.mapper import map_model, map_models, _extract_limit
+from o2cfg.mapper import _extract_limit, map_model, map_models
 
 
 class TestExtractLimit:

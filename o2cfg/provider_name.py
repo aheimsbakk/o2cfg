@@ -59,5 +59,5 @@ def derive_provider_name(base_url: str) -> str:
         # Lowercase and replace separators
         name = hostname.lower().replace("-", " ").replace("_", " ")
         return name
-    except Exception:
+    except Exception:  # noqa: BLE001 -- defensive parse fallback: return the hardcoded default name
         return DEFAULT_PROVIDER_NAME

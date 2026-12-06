@@ -3,11 +3,9 @@
 import logging
 import os
 import urllib.parse
-from typing import Optional
 
 from o2cfg.effort import EffortSpec, parse_effort_specs
 from o2cfg.provider_name import derive_provider_name
-
 
 logger = logging.getLogger(__name__)
 
@@ -16,37 +14,37 @@ class Settings:
     """Holds all resolved configuration values for a single invocation."""
 
     __slots__ = (
-        "base_url",
+        "allowlist",
         "api_key",
+        "base_url",
+        "denylist",
+        "effort_specs",
+        "model_context_limit",
+        "model_output_limit",
         "output_file_path",
         "provider_name",
         "provider_npm",
-        "timeout",
-        "model_context_limit",
-        "model_output_limit",
-        "allowlist",
-        "denylist",
-        "vision",
         "reasoning_effort",
-        "effort_specs",
+        "timeout",
         "verbosity",
+        "vision",
     )
 
     def __init__(
         self,
         base_url: str,
-        api_key: Optional[str] = None,
-        output_file_path: Optional[str] = None,
-        provider_name: Optional[str] = None,
+        api_key: str | None = None,
+        output_file_path: str | None = None,
+        provider_name: str | None = None,
         provider_npm: str = "@ai-sdk/openai-compatible",
         timeout: int = 30,
-        model_context_limit: Optional[int] = None,
-        model_output_limit: Optional[int] = None,
-        allowlist: Optional[list[str]] = None,
-        denylist: Optional[list[str]] = None,
-        vision: Optional[list[str]] = None,
-        reasoning_effort: Optional[list[str]] = None,
-        effort_specs: Optional[list[EffortSpec]] = None,
+        model_context_limit: int | None = None,
+        model_output_limit: int | None = None,
+        allowlist: list[str] | None = None,
+        denylist: list[str] | None = None,
+        vision: list[str] | None = None,
+        reasoning_effort: list[str] | None = None,
+        effort_specs: list[EffortSpec] | None = None,
         verbosity: int = 0,
     ):
         self.base_url = base_url
@@ -76,19 +74,19 @@ def _parse_comma_list(value: str) -> list[str]:
 
 
 def resolve_settings(
-    base_url: Optional[str],
-    api_key: Optional[str] = None,
-    output_file_path: Optional[str] = None,
-    provider_name: Optional[str] = None,
+    base_url: str | None,
+    api_key: str | None = None,
+    output_file_path: str | None = None,
+    provider_name: str | None = None,
     provider_npm: str = "@ai-sdk/openai-compatible",
     timeout: int = 30,
-    model_context_limit: Optional[int] = None,
-    model_output_limit: Optional[int] = None,
-    allowlist: Optional[str] = None,
-    denylist: Optional[str] = None,
-    vision: Optional[str] = None,
-    reasoning_effort: Optional[str] = None,
-    effort_levels: Optional[list[str]] = None,
+    model_context_limit: int | None = None,
+    model_output_limit: int | None = None,
+    allowlist: str | None = None,
+    denylist: str | None = None,
+    vision: str | None = None,
+    reasoning_effort: str | None = None,
+    effort_levels: list[str] | None = None,
     verbosity: int = 0,
 ) -> Settings:
     """Merge CLI arguments and environment variables into a ``Settings`` object.

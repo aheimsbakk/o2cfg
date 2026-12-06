@@ -2,7 +2,6 @@
 
 from o2cfg.filter import filter_models
 
-
 SAMPLE_MODELS = [
     {"id": "gpt-4o", "object": "model", "owned_by": "openai"},
     {"id": "gpt-3.5-turbo", "object": "model", "owned_by": "openai"},

@@ -1,6 +1,7 @@
 """Tests for o2cfg CLI argument parsing."""
 
 import pytest
+
 from o2cfg.cli import build_parser, parse_args, resolve_verbosity
 
 

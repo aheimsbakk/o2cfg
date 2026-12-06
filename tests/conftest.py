@@ -5,7 +5,6 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-
 SAMPLE_MODELS_RESPONSE = {
     "object": "list",
     "data": [
@@ -99,7 +98,6 @@ def mock_urlopen_empty(sample_models_response_empty):
 def mock_urlopen_http_error():
     """Mock urllib.request.urlopen to raise an HTTPError with a readable body."""
     import urllib.error
-
     from email.message import Message
     from io import BytesIO
 

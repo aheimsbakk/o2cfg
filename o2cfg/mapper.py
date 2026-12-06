@@ -6,7 +6,6 @@ from typing import Any
 
 from o2cfg.effort import EffortSpec, resolve_levels, warn_unused_specs
 
-
 # Known field names that might contain context/output limits in extended model
 # objects from compatible servers.
 CONTEXT_LIMIT_FIELDS = [
