@@ -29,6 +29,7 @@ o2cfg/
 │   ├── __main__.py         # entry point: argparse dispatch, discovery pipeline
 │   ├── cli.py              # argparse setup, argument definitions, verbosity resolution
 │   ├── config.py           # Config Resolver — merges CLI args + env vars, provides resolved settings object
+│   ├── effort.py           # Effort Specs — parse/validate --effort-levels GLOB:LEVELS overrides, resolve ladders, audit unused specs
 │   ├── client.py           # OpenAI Client — HTTP GET /v1/models, timeout, auth header, error handling
 │   ├── filter.py           # Model Filter — apply denylist first, then allowlist; no-op when both absent/empty
 │   ├── mapper.py           # Model Mapper — transform API model objects to opencode schema + auto-discovery fallbacks
@@ -41,6 +42,7 @@ o2cfg/
 │   ├── conftest.py         # shared fixtures — mocked HTTP responses, sample model payloads
 │   ├── cli_test.py         # CLI argument parsing: help, version, all flags, missing-required validation
 │   ├── config_test.py      # Config Resolver — env var merging, provider name resolution fallback chain, output null default
+│   ├── effort_test.py      # Effort Specs — GLOB:LEVELS parsing, validation, ladder resolution, unused-spec warnings
 │   ├── client_test.py      # OpenAI Client — timeout, auth header injection, HTTP error codes, malformed JSON
 │   ├── filter_test.py      # Model Filter — denylist removes entries, allowlist narrows to subset, both combined, empty/no-op cases
 │   ├── mapper_test.py      # Model Mapper — id/name mapping, context/output extracted or null + override path
@@ -63,6 +65,7 @@ o2cfg/
 |---------------------------|------------------------|---------------------------|------------------------------------------|
 | CLI Layer                 | `o2cfg/__main__.py`, `o2cfg/cli.py`          | `tests/cli_test.py`    | Single invocation; argparse-driven       |
 | Config Resolver           | `o2cfg/config.py`      | `tests/config_test.py`   | Provider name fallback, optional args    |
+| Effort Level Overrides    | `o2cfg/effort.py`      | `tests/effort_test.py`   | Parse/validate `-e` specs, first-match ladder resolution, unused-spec warnings |
 | Provider Name Derivation  | `o2cfg/provider_name.py` | `tests/config_test.py`  | URL hostname to display name conversion  |
 | OpenAI Client             | `o2cfg/client.py`       | `tests/client_test.py`  | Timeout, Bearer auth, error boundaries   |
 | Model Filter              | `o2cfg/filter.py`       | `tests/filter_test.py`  | Denylist first, then allowlist           |
@@ -123,7 +126,7 @@ Metadata, package layout, and test/coverage configuration (uv-compatible):
 ```toml
 [project]
 name = "o2cfg"
-version = "0.5.2"
+version = "0.6.0"
 description = "Auto-discover OpenAI-compatible models and generate opencode.json provider configs."
 requires-python = ">=3.10"
 dependencies = []        # stdlib only — no external runtime deps
@@ -184,6 +187,7 @@ All runtime dependencies are stdlib only. No external packages are needed for th
 |----------------|---------------------------------------------------------|------------------------------------------|
 | `cli_test.py`  | Argument parsing, help/version output, required flags   | Subprocess invocation or direct argument parsing; verify exit codes via argparse. |
 | `config_test.py`              | Settings merging, provider name fallback chain          | Call resolver with different flag/env combos; assert resolved values. |
+| `effort_test.py`              | Effort spec parsing, validation, ladder resolution, unused-spec audit | Feed raw `GLOB:LEVELS` strings; assert parsed specs, ValueErrors, and caplog warnings. |
 | `client_test.py`               | HTTP requests to `/v1/models`, error handling           | Patch `urllib.request.urlopen`; verify request URL, headers, timeout value, and exception raising on non-200. |
 | `filter_test.py`             | Denylist removals, allowlist subsetting, glob patterns, edge cases   | Feed raw model lists into filter function; assert output length and membership. Uses ``fnmatch`` glob syntax (``*``, ``?``, ``[seq]``). |
 | `mapper_test.py`             | Model object transformation, limit extraction/fallback | Map sample API responses; verify output keys, null handling, CLI override paths. |

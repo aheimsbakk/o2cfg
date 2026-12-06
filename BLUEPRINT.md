@@ -48,13 +48,14 @@ Output Writer (serialize resolved config to stdout or file path)
      - When `--output` is omitted, `output_file_path` is null — the formatted JSON is written to stdout and no file is created on disk. No environment variable controls this behavior; only the CLI flag.
      - Optional: `vision` — comma-separated glob patterns for vision-enabled models.
      - Optional: `reasoning_effort` — comma-separated glob patterns for reasoning-capable models.
+     - Optional: `effort_specs` — parsed `--effort-levels` overrides. Each spec pairs one model-ID glob with an explicit reasoning effort ladder. A malformed spec aborts the run with exit code 2.
 
 4. **OpenAI Client** sends `GET /v1/models?timeout=<t>`:
    - If `api_key` is provided, sets `Authorization: Bearer <key>` header.
    - If `api_key` is not provided, sends the request with no Authorization header. Many OpenAI-compatible endpoints (self-hosted on private networks) accept unauthenticated calls to the models list endpoint. The discovery attempt is best-effort; network or auth failures produce a warning and do not abort the run.
 5. **Response is parsed:** a JSON object containing `"data": [{ "id", "object", ... }]`.
 6. **Model Filter** applies denylist first, then allowlist, to the parsed model set. Each entry is treated as a glob pattern matched against model IDs using Unix shell-style wildcards (``*``, ``?``, ``[seq]``, ``[!seq]``). Strings without wildcards are exact matches. When neither flag is given all discovered models pass through unchanged. An empty allowlist results in zero models included (the output file has `"models": {}`).
-7. **Model Mapper** iterates each model and builds the opencode-per-model structure, extracting available context/output limit metadata if present (otherwise storing `null` for discovery via environment). If the model ID matches any pattern in the vision glob list, the vision stanza (`attachment` + `modalities`) is appended to the model object. If the model ID matches any pattern in the reasoning-effort glob list, the reasoning variants stanza (`variants`) is appended.
+7. **Model Mapper** iterates each model and builds the opencode-per-model structure, extracting available context/output limit metadata if present (otherwise storing `null` for discovery via environment). If the model ID matches any pattern in the vision glob list, the vision stanza (`attachment` + `modalities`) is appended to the model object. If the model ID matches any pattern in the reasoning-effort glob list, the reasoning variants stanza (`variants`) is appended. When `--effort-levels` specs are present, the first spec in command-line order whose glob matches the model ID supplies a custom level list for the stanza; otherwise the fixed default ladder applies. Specs that match no reasoning-enabled model produce a warning and have no effect.
 8. **Output Writer** serializes the config document:
     - When `output_file_path` is null, write JSON to stdout directly (fd 1). No warnings are ever written to stdout — they go to stderr only so the two streams never mix.
     - When `output_file_path` is set, serialize the config at that path. Write atomically: temporary file in the same directory, then rename. Existing files are overwritten without confirmation.
@@ -100,6 +101,7 @@ o2cfg [options]
 | `-d`  | `--denylist [ID1,ID2,...]`  | list  | N        | (none)                 | After discovery, remove models whose IDs match any comma-separated glob pattern.  Strings without wildcards are treated as exact matches.    |
 | `-i`  | `--vision [ID1,ID2,...]`    | list  | N        | (none)                 | Comma-separated list of glob patterns (``*``, ``?``, ``[seq]``, ``[!seq]``). Models whose IDs match any pattern receive a vision stanza: ``"attachment": true`` and ``"modalities": { "input": ["text", "image"], "output": ["text"] }``.    |
 | `-r`  | `--reasoning-effort [ID1,ID2,...]` | list | N       | (none)                 | Comma-separated list of glob patterns (``*``, ``?``, ``[seq]``, ``[!seq]``). Models whose IDs match any pattern receive a ``"variants"`` object offering reasoning effort from ``none`` to ``xhigh`` (see Output schema).    |
+| `-e`  | `--effort-levels [GLOB:L1,L2,...]` | spec | N       | (none)                 | Repeatable. Overrides the reasoning effort ladder for models whose IDs match the glob, e.g. ``qwen4-*:off,low,high,xhigh``. One glob per occurrence; levels are comma-separated. Applies only to models already matched by ``--reasoning-effort``; models no spec matches keep the fixed default ladder.    |
 
 \* Required unless the corresponding environment variable (`OPENAI_BASE_URL`) is set.
 
@@ -232,7 +234,22 @@ The reasoning variants stanza is included only on models whose IDs match at leas
 
 opencode migrates each object entry to the current `providers.<id>.models.<id>.variants` array element `{ "id": <level>, "settings": { "reasoningEffort": <level> } }`, then selects a variant with `provider/model#<id>` (for example `local/qwen3.8-flash-next#xhigh`). The serving backend maps `reasoningEffort` to the model's reasoning control (for example the `reasoning_effort` chat-template kwarg). Backends clamp or reject levels a model does not implement — Qwen3.8-Flash-Next supports `low`/`medium`/`xhigh`, Qwen4-35B supports `off`/`low`/`high`/`xhigh` — so emitting the fixed ladder is a documented best-effort choice that keeps one flag simple. The `none` variant turns reasoning off.
 
-`allowlist`, `denylist`, `vision`, and `reasoning_effort` are NOT written into the output. They are applied during discovery and mapping to narrow and annotate which discovered models appear in the `models` map.
+### Custom ladders with `--effort-levels`
+
+`--effort-levels` overrides the fixed ladder per model group. Each repeatable flag occurrence takes one `GLOB:LEVELS` pair, with levels comma-separated. A model matched by `--reasoning-effort` receives the custom ladder from the first spec whose glob matches its ID (command-line order); models no spec matches keep the fixed ladder. Variant IDs are the level strings verbatim, so `-e 'qwen4-*:off,low,high,xhigh'` emits:
+
+```jsonc
+"variants": {
+  "off":   { "reasoningEffort": "off" },
+  "low":   { "reasoningEffort": "low" },
+  "high":  { "reasoningEffort": "high" },
+  "xhigh": { "reasoningEffort": "xhigh" }
+}
+```
+
+Rules: duplicate levels within one spec are dropped (first occurrence kept); level names outside the known vocabulary (`none`, `off`, `minimal`, `low`, `medium`, `high`, `xhigh`) produce a warning but are emitted as-is, since backends vary; `--effort-levels` never enables variants on its own — models still need a `--reasoning-effort` match; a spec that matches no reasoning-enabled model warns and has no effect.
+
+`allowlist`, `denylist`, `vision`, `reasoning_effort`, and `effort_levels` are NOT written into the output. They are applied during discovery and mapping to narrow and annotate which discovered models appear in the `models` map.
 
 ---
 
@@ -281,6 +298,7 @@ When `--output <path>` is provided:
 | Failure Mode                     | Behavior                                                             | Exit Code |
 |----------------------------------|----------------------------------------------------------------------|-----------|
 | No base URL (flag + env both unset)| Print usage hint for missing `--url` to stderr.                       | `2`       |
+| Invalid `--effort-levels` value (missing `:`, empty glob, comma inside glob, or empty level list) | Print validation error to stderr. | `2`       |
 | API call fails (no key or bad key)            | Log the network error; include an empty models map in the output.                               | `0`       |
 | Network unreachable / timeout | Log error message with the failed URL; suggest checking connectivity | `1` |
 | Non-200 HTTP response         | Log status code and body (if available, redacted).    | `1`       |
