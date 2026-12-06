@@ -2,6 +2,7 @@
 
 import json
 import os
+from unittest.mock import patch
 
 import pytest
 
@@ -52,3 +53,15 @@ class TestWriteOutput:
         output_path = os.path.join(str(tmp_path), "nonexistent", "config.json")
         with pytest.raises(OSError, match="Output directory does not exist"):
             write_output(doc, output_path)
+
+    def test_write_failure_removes_temp_file(self, temp_output_dir):
+        """A failed atomic rename must not leave a .tmp file behind (rule 13)."""
+        output_path = os.path.join(temp_output_dir, "config.json")
+        with (
+            patch("o2cfg.output.os.replace", side_effect=OSError("disk full")),
+            pytest.raises(OSError, match="disk full"),
+        ):
+            write_output({"test": 1}, output_path)
+        assert not os.path.exists(output_path)
+        leftovers = [f for f in os.listdir(temp_output_dir) if f.endswith(".tmp")]
+        assert leftovers == []

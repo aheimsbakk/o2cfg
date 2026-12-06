@@ -1,10 +1,11 @@
 """Tests for o2cfg Config Resolver."""
 
 import pytest
+
 from o2cfg.config import (
-    resolve_settings,
     Settings,
     _parse_comma_list,
+    resolve_settings,
 )
 from o2cfg.effort import EffortSpec
 from o2cfg.provider_name import derive_provider_name
@@ -51,6 +52,10 @@ class TestDeriveProviderName:
 
     def test_empty_hostname(self):
         assert derive_provider_name("http:///v1") == "OpenAI-compatible"
+
+    def test_empty_domain_label(self):
+        """A doubled dot yields an empty second-to-last label -> default."""
+        assert derive_provider_name("http://a..b:80/v1") == "OpenAI-compatible"
 
     def test_no_scheme(self):
         assert derive_provider_name("localhost:8080/v1") == "localhost"
