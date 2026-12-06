@@ -51,7 +51,10 @@ def run(argv: list[str] | None = None) -> int:
         return _run(argv)
     except Exception:
         logger = logging.getLogger(__name__)
-        if logger.level == logging.DEBUG:
+        # isEnabledFor reflects the effective level set on the root logger by
+        # setup_logging; the module logger's own .level stays NOTSET (0), so
+        # comparing it to DEBUG would never emit tracebacks.
+        if logger.isEnabledFor(logging.DEBUG):
             logger.exception("Fatal internal error")
         else:
             logger.error("An unexpected error occurred. Run with -vvv for details.")

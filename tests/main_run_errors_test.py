@@ -1,9 +1,9 @@
 """Integration tests for the main run pipeline — error handling."""
 
 import json
+import logging
 import os
 from unittest.mock import patch
-
 
 from o2cfg.__main__ import run
 from o2cfg.client import DiscoveryError
@@ -39,6 +39,55 @@ class TestRunErrors:
             code = run([])
         assert code == 1
         assert "unexpected error" in caplog.text.lower()
+
+    def test_fatal_exception_logs_traceback_at_debug(self, caplog):
+        """BLUEPRINT §10: -vvv must surface the stack trace for fatal errors.
+
+        The guard must use the effective logger level: after basicConfig the
+        module logger's own ``.level`` stays NOTSET, so comparing it to DEBUG
+        silently disabled tracebacks.
+        """
+        caplog.set_level(logging.DEBUG)
+        with patch("o2cfg.__main__.resolve_settings", side_effect=RuntimeError("boom")):
+            code = run(["--url", "http://localhost:8080/v1", "-vvv"])
+        assert code == 1
+        assert "Traceback" in caplog.text
+
+    def test_fatal_exception_hides_traceback_by_default(self, caplog):
+        """Without -vvv the stack trace must stay hidden (plain message only)."""
+        with patch("o2cfg.__main__.resolve_settings", side_effect=RuntimeError("boom")):
+            code = run(["--url", "http://localhost:8080/v1"])
+        assert code == 1
+        assert "Traceback" not in caplog.text
+        assert "unexpected error" in caplog.text.lower()
+
+    def test_run_version_returns_zero(self, capsys):
+        """argparse SystemExit from --version must map to exit code 0."""
+        code = run(["--version"])
+        assert code == 0
+        assert "0." in capsys.readouterr().out
+
+
+class TestRunWriteFailure:
+    """Write-time failures exit 1 and report the path problem."""
+
+    def test_run_write_failure_exits_1(self, monkeypatch, caplog, temp_output_dir):
+        """An OSError from the output writer exits 1 with a clear message."""
+
+        def mock_fetch(*args, **kwargs):
+            return [{"id": "gpt-4o"}]
+
+        monkeypatch.setattr("o2cfg.__main__.fetch_models", mock_fetch)
+
+        def mock_write(*args, **kwargs):
+            raise OSError("permission denied")
+
+        monkeypatch.setattr("o2cfg.__main__.write_output", mock_write)
+        code = run(
+            ["--url", "http://localhost:8080/v1", "--output", "/tmp/whatever.json"]
+        )
+        assert code == 1
+        assert "Failed to write output" in caplog.text
 
 
 class TestRunDiscoveryErrors:
