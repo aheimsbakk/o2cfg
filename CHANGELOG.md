@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.2] - 2026-12-06
+
+- **why:** The `--reasoning-effort` help text still said "variants array" after the output moved to an object
+- **model:** kompis/qwen3.8-flash-next-unsloth-ud-iq4_xs
+- **tags:** cli, help-text, docs
+
+### Fixed
+
+- `o2cfg/cli.py` help for `-r/--reasoning-effort` now says "variants object", matching the emitted config
+
 ## [0.5.1] - 2026-12-06
 
 - **why:** opencode dropped the whole provider because the reasoning `variants` field used an array under the deprecated `provider` key

@@ -147,7 +147,7 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="?",
         const=None,
         default=None,
-        help="Comma-separated list of glob patterns for reasoning-capable models. Models matching any pattern receive a variants array offering reasoning effort from none to xhigh.",
+        help="Comma-separated list of glob patterns for reasoning-capable models. Models matching any pattern receive a variants object offering reasoning effort from none to xhigh.",
     )
 
     return parser
