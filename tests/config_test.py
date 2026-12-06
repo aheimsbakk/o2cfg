@@ -6,6 +6,7 @@ from o2cfg.config import (
     Settings,
     _parse_comma_list,
 )
+from o2cfg.effort import EffortSpec
 from o2cfg.provider_name import derive_provider_name
 
 
@@ -198,6 +199,47 @@ class TestResolveSettings:
         assert settings.reasoning_effort == []
 
 
+class TestEffortLevelsResolution:
+    """Test --effort-levels parsing and validation in the resolver."""
+
+    def test_effort_specs_parsed(self):
+        settings = resolve_settings(
+            base_url="http://localhost:8080/v1",
+            effort_levels=["qwen4-*:off,low,high,xhigh"],
+        )
+        assert settings.effort_specs == [
+            EffortSpec("qwen4-*", ["off", "low", "high", "xhigh"])
+        ]
+
+    def test_effort_specs_default_is_none(self):
+        settings = resolve_settings(base_url="http://localhost:8080/v1")
+        assert settings.effort_specs is None
+
+    def test_multiple_effort_specs_keep_order(self):
+        settings = resolve_settings(
+            base_url="http://localhost:8080/v1",
+            effort_levels=["a:low", "b:high"],
+        )
+        assert settings.effort_specs == [
+            EffortSpec("a", ["low"]),
+            EffortSpec("b", ["high"]),
+        ]
+
+    def test_empty_effort_levels_list(self):
+        settings = resolve_settings(
+            base_url="http://localhost:8080/v1",
+            effort_levels=[],
+        )
+        assert settings.effort_specs == []
+
+    def test_invalid_effort_spec_raises(self):
+        with pytest.raises(ValueError, match="expected GLOB:LEVEL"):
+            resolve_settings(
+                base_url="http://localhost:8080/v1",
+                effort_levels=["bad-value"],
+            )
+
+
 class TestSettingsClass:
     """Test the Settings data container."""
 
@@ -214,4 +256,5 @@ class TestSettingsClass:
         assert settings.denylist is None
         assert settings.vision is None
         assert settings.reasoning_effort is None
+        assert settings.effort_specs is None
         assert settings.verbosity == 0

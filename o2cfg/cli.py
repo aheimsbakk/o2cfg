@@ -150,6 +150,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="Comma-separated list of glob patterns for reasoning-capable models. Models matching any pattern receive a variants object offering reasoning effort from none to xhigh.",
     )
 
+    parser.add_argument(
+        "-e",
+        "--effort-levels",
+        action="append",
+        default=None,
+        metavar="GLOB:LEVELS",
+        help=(
+            "Repeatable reasoning effort ladder override, e.g. "
+            '"qwen4-*:off,low,high,xhigh". One glob pattern and its '
+            "comma-separated levels per occurrence. Applies only to models "
+            "already matched by --reasoning-effort; models no spec matches "
+            "keep the fixed none-to-xhigh ladder."
+        ),
+    )
+
     return parser
 
 

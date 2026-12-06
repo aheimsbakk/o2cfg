@@ -145,3 +145,88 @@ class TestRunOverrides:
         assert variants["xhigh"] == {"reasoningEffort": "xhigh"}
         assert len(models["qwen4-35b-a3b"]["variants"]) == 5
         assert "variants" not in models["gpt-4o"]
+
+    def test_run_with_custom_effort_levels(self, monkeypatch, temp_output_dir):
+        def mock_fetch(*args, **kwargs):
+            return [
+                {"id": "qwen3.8-flash-next"},
+                {"id": "qwen4-35b-a3b"},
+                {"id": "gpt-4o"},
+            ]
+
+        monkeypatch.setattr("o2cfg.__main__.fetch_models", mock_fetch)
+
+        output_path = os.path.join(temp_output_dir, "config.json")
+        code = run(
+            [
+                "--url",
+                "http://localhost:8080/v1",
+                "--output",
+                output_path,
+                "--reasoning-effort",
+                "qwen3.8-*,qwen4-*",
+                "--effort-levels",
+                "qwen3.8-*:low,medium,xhigh",
+                "--effort-levels",
+                "qwen4-*:off,low,high,xhigh",
+            ]
+        )
+        assert code == 0
+        with open(output_path) as f:
+            doc = json.load(f)
+        models = doc["provider"]["localhost"]["models"]
+        assert list(models["qwen3.8-flash-next"]["variants"]) == [
+            "low",
+            "medium",
+            "xhigh",
+        ]
+        assert list(models["qwen4-35b-a3b"]["variants"]) == [
+            "off",
+            "low",
+            "high",
+            "xhigh",
+        ]
+        assert "variants" not in models["gpt-4o"]
+
+    def test_run_effort_levels_without_reasoning_effort_no_variants(
+        self, monkeypatch, temp_output_dir
+    ):
+        def mock_fetch(*args, **kwargs):
+            return [{"id": "qwen4-35b-a3b"}]
+
+        monkeypatch.setattr("o2cfg.__main__.fetch_models", mock_fetch)
+
+        output_path = os.path.join(temp_output_dir, "config.json")
+        code = run(
+            [
+                "--url",
+                "http://localhost:8080/v1",
+                "--output",
+                output_path,
+                "--effort-levels",
+                "qwen4-*:low",
+            ]
+        )
+        assert code == 0
+        with open(output_path) as f:
+            doc = json.load(f)
+        models = doc["provider"]["localhost"]["models"]
+        assert "variants" not in models["qwen4-35b-a3b"]
+
+    def test_run_invalid_effort_levels_exits_2(self, monkeypatch, temp_output_dir):
+        def mock_fetch(*args, **kwargs):
+            return [{"id": "qwen4-35b-a3b"}]
+
+        monkeypatch.setattr("o2cfg.__main__.fetch_models", mock_fetch)
+
+        code = run(
+            [
+                "--url",
+                "http://localhost:8080/v1",
+                "--output",
+                os.path.join(temp_output_dir, "config.json"),
+                "--effort-levels",
+                "bad-value",
+            ]
+        )
+        assert code == 2

@@ -5,6 +5,7 @@ import os
 import urllib.parse
 from typing import Optional
 
+from o2cfg.effort import EffortSpec, parse_effort_specs
 from o2cfg.provider_name import derive_provider_name
 
 
@@ -27,6 +28,7 @@ class Settings:
         "denylist",
         "vision",
         "reasoning_effort",
+        "effort_specs",
         "verbosity",
     )
 
@@ -44,6 +46,7 @@ class Settings:
         denylist: Optional[list[str]] = None,
         vision: Optional[list[str]] = None,
         reasoning_effort: Optional[list[str]] = None,
+        effort_specs: Optional[list[EffortSpec]] = None,
         verbosity: int = 0,
     ):
         self.base_url = base_url
@@ -58,6 +61,7 @@ class Settings:
         self.denylist = denylist
         self.vision = vision
         self.reasoning_effort = reasoning_effort
+        self.effort_specs = effort_specs
         self.verbosity = verbosity
 
 
@@ -84,6 +88,7 @@ def resolve_settings(
     denylist: Optional[str] = None,
     vision: Optional[str] = None,
     reasoning_effort: Optional[str] = None,
+    effort_levels: Optional[list[str]] = None,
     verbosity: int = 0,
 ) -> Settings:
     """Merge CLI arguments and environment variables into a ``Settings`` object.
@@ -114,6 +119,9 @@ def resolve_settings(
         Comma-separated glob patterns for vision-enabled models.
     reasoning_effort : str | None
         Comma-separated glob patterns for reasoning-capable models.
+    effort_levels : list[str] | None
+        Raw ``--effort-levels`` values (``GLOB:LEVELS``), or ``None`` when
+        the flag was not given.
     verbosity : int
         Integer verbosity level (0-3).
 
@@ -161,6 +169,7 @@ def resolve_settings(
     reasoning_list = (
         _parse_comma_list(reasoning_effort) if reasoning_effort is not None else None
     )
+    effort_specs = parse_effort_specs(effort_levels)
 
     # Normalize base_url: ensure it ends with /v1 (the prefix for the models endpoint).
     # The client appends /models, so the full URL is base_url + "/models".
@@ -188,5 +197,6 @@ def resolve_settings(
         denylist=deny_list,
         vision=vision_list,
         reasoning_effort=reasoning_list,
+        effort_specs=effort_specs,
         verbosity=verbosity,
     )

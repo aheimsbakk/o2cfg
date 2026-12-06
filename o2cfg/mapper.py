@@ -4,6 +4,8 @@ import fnmatch
 import logging
 from typing import Any
 
+from o2cfg.effort import EffortSpec, resolve_levels, warn_unused_specs
+
 
 # Known field names that might contain context/output limits in extended model
 # objects from compatible servers.
@@ -19,6 +21,7 @@ OUTPUT_LIMIT_FIELDS = ["max_output_tokens", "max_tokens"]
 # deepest level. Individual backends clamp or reject levels their model does
 # not implement (Qwen3.8-Flash-Next: low/medium/xhigh; Qwen4-35B: off/low/
 # high/xhigh), so the fixed ladder is a documented best-effort superset.
+# Per-model custom ladders come from --effort-levels (see o2cfg.effort).
 REASONING_EFFORT_LEVELS = ["none", "low", "medium", "high", "xhigh"]
 
 logger = logging.getLogger(__name__)
@@ -61,6 +64,7 @@ def map_model(
     output_limit: int | None = None,
     vision_patterns: list[str] | None = None,
     reasoning_patterns: list[str] | None = None,
+    effort_specs: list[EffortSpec] | None = None,
 ) -> dict[str, Any]:
     """Transform a single API model object into opencode schema format.
 
@@ -78,8 +82,13 @@ def map_model(
         pattern, the vision stanza (``attachment`` + ``modalities``) is added.
     reasoning_patterns : list[str] | None
         Glob patterns for reasoning-capable models.  If the model ID matches
-        any pattern, a ``variants`` array offering every level in
-        ``REASONING_EFFORT_LEVELS`` is added.
+        any pattern, a ``variants`` object is added: the custom ladder from
+        the first matching *effort_specs* entry, or every level in
+        ``REASONING_EFFORT_LEVELS`` when no spec matches.
+    effort_specs : list[EffortSpec] | None
+        Parsed ``--effort-levels`` overrides. Only consulted for models
+        already matched by *reasoning_patterns*; specs never enable variants
+        on their own.
 
     Returns
     -------
@@ -140,9 +149,9 @@ def map_model(
     if reasoning_patterns:
         for pattern in reasoning_patterns:
             if fnmatch.fnmatch(model_id, pattern):
+                levels = resolve_levels(model_id, effort_specs, REASONING_EFFORT_LEVELS)
                 result["variants"] = {
-                    level: {"reasoningEffort": level}
-                    for level in REASONING_EFFORT_LEVELS
+                    level: {"reasoningEffort": level} for level in levels
                 }
                 break
 
@@ -155,6 +164,7 @@ def map_models(
     output_limit: int | None = None,
     vision_patterns: list[str] | None = None,
     reasoning_patterns: list[str] | None = None,
+    effort_specs: list[EffortSpec] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Transform a list of API model objects into an opencode models map.
 
@@ -170,6 +180,8 @@ def map_models(
         Glob patterns for vision-enabled models.
     reasoning_patterns : list[str] | None
         Glob patterns for reasoning-capable models.
+    effort_specs : list[EffortSpec] | None
+        Parsed ``--effort-levels`` ladder overrides for matching models.
 
     Returns
     -------
@@ -185,9 +197,11 @@ def map_models(
                 output_limit,
                 vision_patterns,
                 reasoning_patterns,
+                effort_specs,
             )
             result[mapped["name"]] = mapped
         except ValueError:
             # Skip models without an id
             logger.debug("Skipping model without 'id' field")
+    warn_unused_specs(effort_specs, result)
     return result

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0] - 2026-12-06
+
+- **why:** Backends implement different reasoning effort levels; the fixed ladder emitted levels some models reject
+- **model:** kompis/qwen4-35b-a3b-ud-q6_k_xl
+- **tags:** cli, reasoning-effort, variants, qwen
+
+### Added
+
+- `-e/--effort-levels` repeatable flag: per-model-group effort ladders as `GLOB:LEVELS`, first match wins; overrides only — `-r` still enables variants (`o2cfg/cli.py`, `o2cfg/config.py`, `o2cfg/mapper.py`, `o2cfg/__main__.py`)
+- `o2cfg/effort.py`: spec parsing and validation (malformed specs exit 2), first-match ladder resolution, warnings for unused specs and unknown levels
+- 47 tests for parsing, resolution, mapping, CLI parsing, and end-to-end runs (`tests/effort_test.py`, `tests/config_test.py`, `tests/mapper_test.py`, `tests/cli_test.py`, `tests/main_run_test.py`)
+- README section "Custom levels per model" (also corrects a stale "variants array" mention); BLUEPRINT.md contract and CODEBASE.md map updated
+
 ## [0.5.2] - 2026-12-06
 
 - **why:** The `--reasoning-effort` help text still said "variants array" after the output moved to an object

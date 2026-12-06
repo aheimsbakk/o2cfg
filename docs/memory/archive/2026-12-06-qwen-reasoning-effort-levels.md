@@ -1,16 +1,15 @@
 ---
-topic: "Qwen reasoning effort levels supported by Qwen3.8-Flash-Next and Qwen4-35B"
+topic: "Qwen reasoning effort levels and o2cfg custom ladders"
 importance: medium
 category: fact
-tags: [qwen, reasoning-effort, variants, models]
-created: 2026-12-06T10:06:25Z
-model: qwen3.8-flash-next-unsloth-ud-iq4_xs
+tags: [qwen, reasoning-effort, variants, models, o2cfg]
+created: 2026-12-06T18:54:59Z
+model: qwen4-35b-a3b-ud-q6_k_xl
 ---
 
 Qwen3.8-Flash-Next supports `reasoning_effort` levels `low`, `medium`, `xhigh`
 (default `xhigh`); Qwen4-35B-A3B supports `off`, `low`, `high`, `xhigh`
-(default `high`, `enable_thinking=false` equals `off`). o2cfg's
-`--reasoning-effort` flag deliberately emits the fixed superset ladder
-none/low/medium/high/xhigh as opencode variants and relies on the serving
-backend to clamp or reject levels a model lacks. If per-model ladders are ever
-requested, map model glob to level list in `o2cfg/mapper.py`.
+(default `high`). o2cfg's `-r/--reasoning-effort` flag emits the fixed
+superset ladder none/low/medium/high/xhigh; the repeatable `-e/--effort-levels`
+flag (`GLOB:LEVELS`, first match wins) overrides the ladder per model group.
+Parsing, validation, and resolution live in `o2cfg/effort.py`.

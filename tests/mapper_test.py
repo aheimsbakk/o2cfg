@@ -1,6 +1,9 @@
 """Tests for o2cfg Model Mapper."""
 
+import logging
+
 import pytest
+from o2cfg.effort import EffortSpec
 from o2cfg.mapper import map_model, map_models, _extract_limit
 
 
@@ -274,3 +277,83 @@ class TestMapModels:
         models = [{"id": "qwen4-35b-a3b"}]
         result = map_models(models, reasoning_patterns=[])
         assert "variants" not in result["qwen4-35b-a3b"]
+
+
+class TestEffortLevelOverrides:
+    """Test custom reasoning effort ladders from --effort-levels specs."""
+
+    def test_custom_ladder_applied_on_match(self):
+        model = {"id": "qwen4-35b-a3b"}
+        result = map_model(
+            model,
+            reasoning_patterns=["qwen4-*"],
+            effort_specs=[EffortSpec("qwen4-*", ["off", "low", "high", "xhigh"])],
+        )
+        assert result["variants"] == {
+            "off": {"reasoningEffort": "off"},
+            "low": {"reasoningEffort": "low"},
+            "high": {"reasoningEffort": "high"},
+            "xhigh": {"reasoningEffort": "xhigh"},
+        }
+
+    def test_first_matching_spec_wins(self):
+        model = {"id": "qwen4-35b-a3b"}
+        result = map_model(
+            model,
+            reasoning_patterns=["qwen*"],
+            effort_specs=[
+                EffortSpec("qwen4-*", ["off", "high"]),
+                EffortSpec("qwen*", ["low"]),
+            ],
+        )
+        assert list(result["variants"]) == ["off", "high"]
+
+    def test_falls_back_to_fixed_ladder_when_no_spec_matches(self):
+        model = {"id": "qwen3.8-flash-next"}
+        result = map_model(
+            model,
+            reasoning_patterns=["qwen*"],
+            effort_specs=[EffortSpec("llama*", ["low"])],
+        )
+        assert list(result["variants"]) == ["none", "low", "medium", "high", "xhigh"]
+
+    def test_specs_without_reasoning_patterns_produce_no_variants(self):
+        model = {"id": "qwen4-35b-a3b"}
+        result = map_model(model, effort_specs=[EffortSpec("qwen4-*", ["low"])])
+        assert "variants" not in result
+
+    def test_custom_ladder_applied_only_to_matching_models(self):
+        models = [{"id": "qwen4-35b-a3b"}, {"id": "qwen3.8-flash-next"}]
+        result = map_models(
+            models,
+            reasoning_patterns=["qwen*"],
+            effort_specs=[EffortSpec("qwen4-*", ["off", "high"])],
+        )
+        assert list(result["qwen4-35b-a3b"]["variants"]) == ["off", "high"]
+        assert list(result["qwen3.8-flash-next"]["variants"]) == [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+        ]
+
+    def test_unused_spec_warns(self, caplog):
+        models = [{"id": "gpt-4o"}]
+        with caplog.at_level(logging.WARNING, logger="o2cfg.effort"):
+            map_models(
+                models,
+                reasoning_patterns=["qwen*"],
+                effort_specs=[EffortSpec("llama*", ["low"])],
+            )
+        assert "llama*" in caplog.text
+
+    def test_spec_matching_enabled_model_does_not_warn(self, caplog):
+        models = [{"id": "qwen4-35b-a3b"}]
+        with caplog.at_level(logging.WARNING, logger="o2cfg.effort"):
+            map_models(
+                models,
+                reasoning_patterns=["qwen*"],
+                effort_specs=[EffortSpec("qwen4-*", ["low"])],
+            )
+        assert caplog.text == ""

@@ -110,6 +110,26 @@ class TestBuildParser:
         args = parser.parse_args([])
         assert args.reasoning_effort is None
 
+    def test_parser_has_effort_levels_flag(self):
+        parser = build_parser()
+        args = parser.parse_args(["--effort-levels", "qwen4-*:off,low,high,xhigh"])
+        assert args.effort_levels == ["qwen4-*:off,low,high,xhigh"]
+
+    def test_parser_has_short_effort_levels_flag(self):
+        parser = build_parser()
+        args = parser.parse_args(["-e", "qwen*:low"])
+        assert args.effort_levels == ["qwen*:low"]
+
+    def test_effort_levels_is_repeatable(self):
+        parser = build_parser()
+        args = parser.parse_args(["-e", "a:low", "-e", "b:high"])
+        assert args.effort_levels == ["a:low", "b:high"]
+
+    def test_effort_levels_default_is_none(self):
+        parser = build_parser()
+        args = parser.parse_args([])
+        assert args.effort_levels is None
+
     def test_short_flags(self):
         parser = build_parser()
         args = parser.parse_args(

@@ -135,7 +135,7 @@ Models that do not match any vision pattern are left unchanged.
 
 ## Adding reasoning effort variants
 
-Use the `--reasoning-effort` flag to mark reasoning-capable models. Models whose IDs match any glob pattern in the list receive a `variants` array you can select in opencode with `provider/model#<level>`:
+Use the `--reasoning-effort` flag to mark reasoning-capable models. Models whose IDs match any glob pattern in the list receive a `variants` object you can select in opencode with `provider/model#<level>`:
 
 ```bash
 o2cfg --url http://localhost:8080/v1 -r "qwen3.8-*,qwen4-*"
@@ -160,6 +160,40 @@ The output for matching models includes the full effort ladder, none to xhigh. T
 
 Select a level per session or run, for example `local/qwen3.8-flash-next#xhigh`. The serving backend maps `reasoningEffort` to the model's reasoning control and clamps or rejects levels the model does not implement. Known support: Qwen3.8-Flash-Next accepts `low`, `medium`, `xhigh`; Qwen4-35B accepts `off`, `low`, `high`, `xhigh`. Emitting the fixed ladder keeps one flag simple; pick levels your server accepts.
 
+### Custom levels per model
+
+Backends implement different effort levels. Use the repeatable `--effort-levels` flag (`-e`) to give each model group its own ladder instead of the fixed superset. Each occurrence takes one `GLOB:LEVELS` pair, where levels are comma-separated:
+
+```bash
+o2cfg --url http://localhost:8000/v1 \
+  -r "qwen3.8-flash-next,qwen4-35b-a3b" \
+  -e "qwen3.8-*:low,medium,xhigh" \
+  -e "qwen4-*:off,low,high,xhigh"
+```
+
+`qwen3.8-flash-next` now receives only the levels its backend implements:
+
+```json
+{
+  "qwen3.8-flash-next": {
+    "name": "qwen3.8-flash-next",
+    "variants": {
+      "low": { "reasoningEffort": "low" },
+      "medium": { "reasoningEffort": "medium" },
+      "xhigh": { "reasoningEffort": "xhigh" }
+    }
+  }
+}
+```
+
+Rules:
+
+- The first `-e` occurrence whose glob matches the model wins; later matches are ignored.
+- Models matched by `-r` but no `-e` glob keep the fixed none-to-xhigh ladder.
+- `-e` only overrides ladders. A model still needs a `-r` match to receive `variants` at all; a spec that matches no reasoning-enabled model warns on stderr.
+- Unknown level names (anything outside `none`, `off`, `minimal`, `low`, `medium`, `high`, `xhigh`) warn but are written as-is — backends differ.
+- A malformed value (missing `:`, empty glob, or no levels) exits with code 2.
+
 ## Configuration options
 
 All flags are listed below. When a flag has environment variable support, that is the fallback if you omit it on the command line:
@@ -178,6 +212,7 @@ All flags are listed below. When a flag has environment variable support, that i
 | `--denylist <MODELS>`            | `-d`   | No             | Comma-separated list of model IDs to exclude, even if they were discovered. |
 | `--vision <MODELS>`              | `-i`   | No             | Comma-separated glob patterns for vision-enabled models. Matching models receive `attachment: true` and a `modalities` block. |
 | `--reasoning-effort <MODELS>`    | `-r`   | No             | Comma-separated glob patterns for reasoning-capable models. Matching models receive a `variants` object with reasoning effort levels none, low, medium, high, xhigh. |
+| `--effort-levels <GLOB:LEVELS>`  | `-e`   | No             | Repeatable. Overrides the reasoning effort ladder for models matching the glob, e.g. `-e "qwen4-*:off,low,high,xhigh"`. Applies only to models matched by `--reasoning-effort`. |
 | `-v, -vv, -vvv`                  |        | No             | Verbosity: no flag (error), `-v` (warning), `-vv` (info), `-vvv` (debug). Default: error. |
 | `-V`                             |        | No             | Print version and exit. |
 
